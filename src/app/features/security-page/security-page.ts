@@ -198,10 +198,11 @@ interface TokenRow {
     <span class="eyebrow">Defense in depth</span>
     <h1>Security Architecture</h1>
     <p>
-      Meridian is built to FAPI 2.0 baseline profile: every user action flows through
+      A design walkthrough of the FAPI 2.0 baseline profile. This demo has no authorization
+      server, BFF or API calls: the session is simulated. In the design, every user action flows through
       <strong>OAuth 2.0 Authorization Code + PKCE + PAR</strong>, tokens are
       sender-constrained via <strong>DPoP</strong>, the BFF holds all secrets in
-      http-only cookies, and every API call carries a tamper-evident interaction ID.
+      http-only cookies, and every API call carries an interaction ID.
       This page walks each layer — from the wire to the audit trail.
     </p>
   </div>
@@ -338,7 +339,7 @@ interface TokenRow {
 
   <!-- ④ DEFENSE-IN-DEPTH LAYERS -->
   <div class="section">
-    <div class="section-title">④ Defense-in-depth layers</div>
+    <div class="section-title">④ Defense-in-depth layers (target design, not built)</div>
     <div class="layers-grid">
       @for (layer of defenseLayers; track layer.name) {
         <div class="layer-card" [style.border-left-color]="layer.color">
@@ -355,12 +356,12 @@ interface TokenRow {
 
   <!-- ⑤ HOW MERIDIAN IMPLEMENTS IT -->
   <div class="section">
-    <div class="section-title">⑤ Meridian implementation</div>
+    <div class="section-title">⑤ In this repo (simulated)</div>
     <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 1rem;">
-      A functional Angular <span class="tag">HttpInterceptor</span> injects the DPoP proof +
-      sender-constrained access token on every outbound API call. Functional route guards
-      (<span class="tag">authGuard</span>, <span class="tag">scopeGuard</span>) gate copilot
-      routes by OIDC scope. The entire stack is zoneless — no <code>NgZone</code>, no
+      A functional Angular <span class="tag">HttpInterceptor</span> is registered to add a placeholder DPoP proof and
+      mock access token to outbound calls; the demo makes none, so it never runs. Functional route guards
+      (<span class="tag">authGuard</span>, <span class="tag">scopeGuard</span>) gate the copilot
+      route using the simulated session and scopes. The entire stack is zoneless — no <code>NgZone</code>, no
       <code>zone.js</code>, change detection runs on signal invalidation only.
     </p>
 
@@ -369,7 +370,7 @@ interface TokenRow {
         <span class="snippet-dot" style="background:#f87171"></span>
         <span class="snippet-dot" style="background:#fbbf24"></span>
         <span class="snippet-dot" style="background:#34d399"></span>
-        <span style="margin-left:0.5rem">dpop.interceptor.ts — concept</span>
+        <span style="margin-left:0.5rem">illustrative sketch — the simpler real code is in core/security.ts</span>
       </div>
       <pre><code><span class="cm">// Angular 22 functional HTTP interceptor (zoneless, no decorators needed)</span>
 <span class="kw">import</span> &#123; HttpInterceptorFn, HttpRequest, HttpHandlerFn &#125; <span class="kw">from</span> <span class="str">'&#64;angular/common/http'</span>;

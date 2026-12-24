@@ -28,11 +28,8 @@ interface ScoreMetric {
 }
 
 /**
- * GuardrailsComponent — AI Guardrails showcase page.
- * Two-layer safety model: dev-time (anti-drift, anti-hallucination in AI-assisted code)
- * and run-time (grounding, faithfulness, PII, HITL for the RAG copilot).
- * References real projects: git-sentry (local Ollama commit-review) and rag-eval-engine
- * (LLM-as-judge faithfulness scoring). Fully zoneless + OnPush, signals-only.
+ * GuardrailsComponent — AI Guardrails page. Each card says whether the control is
+ * in this repo, simulated in the browser, or not built.
  */
 @Component({
   selector: 'app-guardrails',
@@ -47,14 +44,11 @@ interface ScoreMetric {
         <span class="eyebrow">Trustworthy AI</span>
         <h1>AI Guardrails</h1>
         <p>
-          Shipping generative AI inside a bank requires two distinct safety layers.
-          At <strong>dev-time</strong> we govern the AI tools that write our code —
-          preventing hallucinated APIs, architectural drift, and non-compliant patterns
-          before a single line reaches production. At <strong>run-time</strong> we govern
-          what the RAG copilot says to bankers — enforcing grounding, citation, faithfulness
-          scoring, PII redaction, and human-in-the-loop approval for any material action.
-          Together these layers let teams ship AI-augmented features at velocity without
-          sacrificing the trust and auditability that regulated finance demands.
+          Shipping generative AI inside a bank needs two safety layers: controls on the AI
+          tools that write code (<strong>dev-time</strong>) and controls on what a copilot says
+          (<strong>run-time</strong>). This page sets out both. Each card is marked
+          <strong>In repo</strong>, <strong>Simulated</strong> or <strong>Not built</strong>:
+          the copilot here has no model behind it.
         </p>
       </div>
 
@@ -64,8 +58,8 @@ interface ScoreMetric {
           <span class="eyebrow">Layer 1</span>
           <h2 class="section-title">Dev-time · Governing AI-assisted code</h2>
           <p class="section-sub">
-            Controls that prevent AI coding tools from introducing drift, hallucinated
-            library calls, and pattern violations into the codebase.
+            Controls against drift, hallucinated library calls and pattern violations
+            from AI coding tools.
           </p>
         </div>
 
@@ -89,9 +83,8 @@ interface ScoreMetric {
           <span class="eyebrow">Layer 2</span>
           <h2 class="section-title">Run-time · Governing RAG copilot answers</h2>
           <p class="section-sub">
-            Controls applied to every response the agentic copilot produces — ensuring
-            every claim is grounded, every figure is cited, and every sensitive action
-            requires human approval.
+            Controls a production copilot would apply to every response, and how far this
+            demo goes with each.
           </p>
         </div>
 
@@ -112,11 +105,11 @@ interface ScoreMetric {
       <!-- ── Section 3: Interactive hallucination-guard demo ───────────── -->
       <section class="section">
         <div class="section-label">
-          <span class="eyebrow">Live Demo</span>
-          <h2 class="section-title">Hallucination guard in action</h2>
+          <span class="eyebrow">Scripted illustration</span>
+          <h2 class="section-title">How a hallucination guard would behave</h2>
           <p class="section-sub">
-            Toggle between an ungrounded AI answer (caught by the faithfulness scorer)
-            and a policy-grounded answer (cleared by all guards).
+            Toggle between two fixed sample answers. The pass and fail results below are
+            written into the page; no scorer runs.
           </p>
         </div>
 
@@ -146,7 +139,7 @@ interface ScoreMetric {
             <p class="answer-text">{{ answerText() }}</p>
             @if (mode() === 'good') {
               <div class="citation-row">
-                <span class="chip cite-chip">&#128196; BMO Credit Policy §4.2 (2024)</span>
+                <span class="chip cite-chip">&#128196; Sample Credit Policy §4.2</span>
                 <span class="chip cite-chip">&#128196; OSFI B-20 §3.1</span>
               </div>
             }
@@ -168,13 +161,13 @@ interface ScoreMetric {
           @if (mode() === 'bad') {
             <div class="blocked-banner">
               <span class="blocked-icon">&#128683;</span>
-              <strong>Response blocked.</strong> Faithfulness score 0.21 &mdash; below 0.80 threshold. Answer not delivered to user.
+              <strong>Simulated: response blocked.</strong> Sample score 0.21 is below the 0.80 threshold.
             </div>
           }
           @if (mode() === 'good') {
             <div class="cleared-banner">
               <span class="cleared-icon">&#10003;</span>
-              <strong>All guards passed.</strong> Response delivered with citations and compliance disclaimer.
+              <strong>Simulated: all guards passed.</strong> The answer would be delivered with citations and a disclaimer.
             </div>
           }
         </div>
@@ -183,18 +176,18 @@ interface ScoreMetric {
       <!-- ── Section 4: Eval scorecard ────────────────────────────────── -->
       <section class="section">
         <div class="section-label">
-          <span class="eyebrow">Quality Gate</span>
-          <h2 class="section-title">Eval scorecard — rag-eval-engine</h2>
+          <span class="eyebrow">Quality Gate (not built)</span>
+          <h2 class="section-title">Illustrative eval scorecard</h2>
           <p class="section-sub">
-            LLM-as-judge pipeline scores every response across three dimensions.
-            CI fails if any metric drops below its floor.
+            What an LLM-as-judge gate could report. The numbers are sample values; this repo
+            runs no evaluation.
           </p>
         </div>
 
         <div class="card scorecard">
           <div class="score-header-row">
-            <span class="score-run-label mono">Run #247 &nbsp;·&nbsp; 2026-06-23 09:41 UTC</span>
-            <span class="tag ok-tag">&#9679; Gate: PASS</span>
+            <span class="score-run-label mono">Sample values, not a real run</span>
+            <span class="tag ok-tag">&#9679; Example: pass</span>
           </div>
           <div class="score-metrics">
             @for (m of scoreMetrics; track m.label) {
@@ -220,8 +213,8 @@ interface ScoreMetric {
             }
           </div>
           <div class="score-footnote">
-            Scored by <span class="mono">rag-eval-engine</span> &mdash; multi-criteria LLM-as-judge with
-            adversarial test set. Floors: Faithfulness &ge;85, Citation &ge;90, Suitability &ge;80.
+            Example floors: Faithfulness &ge;85, Citation &ge;90, Suitability &ge;80. A real
+            pipeline would fail CI below them.
           </div>
         </div>
       </section>
@@ -233,12 +226,10 @@ interface ScoreMetric {
           <div class="velocity-body">
             <h3 class="velocity-title">Guardrails make teams faster, not slower</h3>
             <p class="velocity-text">
-              When every AI-authored commit has passed a local Ollama reviewer (<span class="mono">git-sentry</span>),
-              custom ESLint rules, and typed golden templates, human reviewers stop second-guessing
-              AI output and start shipping with confidence. When the copilot's every answer carries
-              a faithfulness score, citation set, and PII audit trail, compliance sign-off shrinks
-              from days to hours. The guardrail overhead at the boundary pays for itself the moment
-              a PR lands in production without a hallucinated API call or a naked PII leak.
+              The aim of these controls: if every AI-authored change passed a reviewer and lint
+              rules, and every copilot answer carried a score, citations and an audit record,
+              human review and compliance sign-off could move faster. This demo does not
+              measure that.
             </p>
           </div>
         </div>
@@ -369,7 +360,7 @@ export class GuardrailsComponent {
   readonly answerText = computed(() =>
     this.mode() === 'bad'
       ? 'Based on current market data, the maximum allowable LTV for a residential mortgage in Ontario is 92.5%, with a stress-test floor of 4.1% as of Q1 2026.'
-      : 'According to BMO Credit Policy §4.2 (2024) and OSFI Guideline B-20 §3.1, the maximum insured LTV for a residential mortgage is 95%, subject to a qualifying rate stress-test at the greater of the contracted rate plus 2% or 5.25%. Uninsured mortgages are capped at 80% LTV.'
+      : 'According to Sample Credit Policy §4.2 and OSFI Guideline B-20 §3.1, the maximum insured LTV for a residential mortgage is 95%, subject to a qualifying rate stress-test at the greater of the contracted rate plus 2% or 5.25%. Uninsured mortgages are capped at 80% LTV.'
   );
 
   readonly guardStatuses = computed(() => {
@@ -409,43 +400,43 @@ export class GuardrailsComponent {
       id: 'prompt-boundary',
       icon: '📌',
       title: 'Prompt boundaries & shared system-prompt file',
-      why: 'A repo-pinned AGENTS.md / .cursorrules defines project conventions, forbidden patterns, and approved libraries — the AI reads it before every generation, bounding the solution space.',
-      tag: 'Prompt Engineering',
+      why: 'A repo-pinned instructions file would give AI tools the project conventions and approved libraries. This repo has none.',
+      tag: 'Not built',
     },
     {
       id: 'golden-templates',
       icon: '🏗️',
       title: 'Base code patterns / golden templates',
-      why: 'Canonical Angular standalone component, service, and signal-store templates in /patterns/. AI fills the skeleton, not a blank page — structural drift is impossible.',
-      tag: 'Architecture',
+      why: 'Canonical component and service templates would give AI tools a skeleton to fill. This repo has no template folder.',
+      tag: 'Not built',
     },
     {
       id: 'lint-ci',
       icon: '🔍',
-      title: 'Automated linters + custom ESLint rules',
-      why: 'Custom ESLint plugin enforces: no deprecated Angular APIs, no zone.js imports, no raw HttpClient (must use ApiService), no untyped any. CI blocks merge on violation.',
-      tag: 'CI / Lint',
+      title: 'Automated linting in CI',
+      why: 'ESLint with the recommended, typescript-eslint and angular-eslint rule sets, including template accessibility. No custom rules.',
+      tag: 'In repo',
     },
     {
       id: 'git-sentry',
       icon: '🛡️',
-      title: 'Local AI reviewer on every commit (git-sentry)',
-      why: 'git-sentry runs 4 Ollama agents (security, hallucination, style, complexity) on every git commit/push via a pre-push hook. Hallucinated RxJS operators, removed APIs, and out-of-policy imports are blocked locally before CI even starts.',
-      tag: 'git-sentry',
+      title: 'Local AI reviewer on every commit',
+      why: 'A local model reviewing each diff before push, as the separate git-sentry project does. No hook is set up in this repo.',
+      tag: 'Not built',
     },
     {
       id: 'type-safety',
       icon: '🔒',
-      title: 'TypeScript strict + Zod schemas',
-      why: 'Strict mode + noUncheckedIndexedAccess + exactOptionalPropertyTypes. AI-generated code that invents optional fields or silently widens types fails the compiler — no hallucination survives tsc.',
-      tag: 'Type Safety',
+      title: 'TypeScript strict mode',
+      why: 'strict and strictTemplates are on, and CI type-checks. No schema validation library is used.',
+      tag: 'In repo',
     },
     {
       id: 'human-review',
       icon: '👁️',
-      title: 'Human review gate for all AI-authored changes',
-      why: 'All AI-generated PRs are tagged ai-assisted. Reviewers use a checklist: no magic strings, no new dependencies, no bypassed guards. Pattern labelling creates a feedback loop that improves the system-prompt over time.',
-      tag: 'Process',
+      title: 'Human review gate for AI-authored changes',
+      why: 'Tagging AI-assisted pull requests and reviewing them with a checklist. No such process is defined in this repo.',
+      tag: 'Not built',
     },
   ];
 
@@ -453,44 +444,44 @@ export class GuardrailsComponent {
     {
       id: 'rag-only',
       icon: '📚',
-      title: 'RAG-only grounding',
-      detail: 'The copilot NEVER draws on parametric memory. Every claim must be supported by a retrieved policy chunk. If retrieval is empty the system replies "I cannot find a policy that covers this question."',
-      tag: 'Grounding',
+      title: 'Answers built from retrieved policies',
+      detail: 'Answers are assembled from sentences of matched policy documents. With no match, the copilot says it will not guess. There is no model to draw on other knowledge.',
+      tag: 'Simulated',
     },
     {
       id: 'citations',
       icon: '🔗',
-      title: 'Mandatory citations',
-      detail: 'Every response includes structured citations (document title, section, effective date). Responses with zero citations are rejected before delivery regardless of content quality.',
-      tag: 'Citation',
+      title: 'Citations on answers',
+      detail: 'Every policy used gets a clickable citation that highlights the quoted sentence. There is no separate gate that rejects uncited output.',
+      tag: 'In repo',
     },
     {
       id: 'faithfulness',
       icon: '⚖️',
-      title: 'Faithfulness scoring (rag-eval-engine)',
-      detail: 'An LLM-as-judge pipeline scores each response on faithfulness (claim ↔ source overlap), citation coverage, and answer suitability. Responses below threshold are blocked. Scores are logged for drift detection.',
-      tag: 'rag-eval-engine',
+      title: 'Faithfulness scoring',
+      detail: 'The groundedness and Evaluate numbers are formulas over the citation count. No model judges the answer.',
+      tag: 'Simulated',
     },
     {
       id: 'pii',
       icon: '🕵️',
       title: 'PII redaction',
-      detail: 'A pre-delivery regex + NER scan strips or masks SINs, account numbers, DOBs, and names before any response reaches the client. Detected PII is flagged in the audit log.',
-      tag: 'Privacy',
+      detail: 'A production copilot would scan and mask account numbers and other identifiers. Nothing is scanned here.',
+      tag: 'Not built',
     },
     {
       id: 'refusal',
       icon: '🚫',
       title: 'Ungrounded-answer refusal',
-      detail: 'When groundedness falls below 0.60 the engine returns a structured refusal rather than a low-confidence answer. The refusal itself is logged with the failed query for corpus gap analysis.',
-      tag: 'Safety',
+      detail: 'The copilot declines when keyword search matches no document. There is no score threshold.',
+      tag: 'Simulated',
     },
     {
       id: 'hitl',
       icon: '✋',
-      title: 'Human-in-the-loop for material actions',
-      detail: 'Any tool call that mutates state (draft memo, submit escalation, flag account) enters an approval queue. A banker must explicitly confirm before the action executes. The approval is hash-chained into the audit trail.',
-      tag: 'HITL',
+      title: 'Human-in-the-loop approval',
+      detail: 'Each answer is held for Approve or Reject, and the decision is added to the in-memory audit list. The draft is visible while pending, and no real action is executed.',
+      tag: 'Simulated',
     },
   ];
 

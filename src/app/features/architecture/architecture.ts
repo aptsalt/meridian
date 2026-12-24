@@ -12,7 +12,7 @@ interface ConceptRow {
   concept: string;
   what: string;
   inMeridian: string;
-  status: 'live' | 'planned' | 'partial';
+  status: 'live' | 'partial' | 'unused';
 }
 
 @Component({
@@ -31,9 +31,8 @@ interface ConceptRow {
           Meridian is a fully standalone, zoneless, signals-first Angular&nbsp;22 application —
           no NgModules, no zone.js, no legacy lifecycle ceremony. Every UI reaction flows through
           the signal graph; <code>OnPush</code> + <code>provideZonelessChangeDetection()</code>
-          eliminates dirty-checking entirely. The architecture is Module-Federation-ready: the
-          policy copilot, lending suite, and advisor console each map naturally to independently
-          deployable micro-frontend remotes.
+          drive change detection. It is a single front-end application with no backend: the agent,
+          the session and the tools are simulated in the browser.
         </p>
       </div>
 
@@ -48,8 +47,8 @@ interface ConceptRow {
         <p class="section-sub">
           Three <code>signal()</code>s drive one <code>computed()</code> — zero subscriptions,
           zero manual trigger. Drag a slider; the computed monthly payment recalculates
-          synchronously and the view updates because Angular's zoneless scheduler polls the
-          signal graph, not zone.js. <code>OnPush</code> means only this subtree rerenders.
+          synchronously and Angular's zoneless scheduler is notified by the signal graph rather
+          than by zone.js. <code>OnPush</code> limits the check to affected components.
         </p>
 
         <div class="demo-card card">
@@ -132,8 +131,8 @@ monthly   = computed(() =&gt; &#123;
           <div class="demo-caption">
             <strong>computed()</strong> recomputes lazily (only when read after a dependency changes).
             <strong>OnPush + zoneless</strong> means no zone.js patch — the signal graph is the
-            change-detection mechanism. <code>effect()</code> (used in this component to log
-            principal changes to console) runs after the view stabilises.
+            change-detection mechanism. This component also declares an <code>effect()</code>
+            that tracks the principal; it has no side effect in this demo.
           </div>
         </div>
       </section>
@@ -145,7 +144,7 @@ monthly   = computed(() =&gt; &#123;
       <section class="section">
         <h2 class="section-title">Angular 22 Concepts → Meridian Usage</h2>
         <p class="section-sub">
-          Every modern Angular primitive is in active use. Click a status badge to filter.
+          What this repo uses and what it does not. Click a filter button to narrow the table.
         </p>
 
         <div class="filter-row">
@@ -191,10 +190,11 @@ monthly   = computed(() =&gt; &#123;
            SECTION 3 — MICRO-FRONTEND ARCHITECTURE
            ════════════════════════════════════════════ -->
       <section class="section">
-        <h2 class="section-title">Micro-Frontend Architecture</h2>
+        <h2 class="section-title">Micro-Frontend Design Sketch (not built)</h2>
         <p class="section-sub">
-          Module Federation (Webpack 5) and its framework-agnostic successor
-          <strong>Native Federation</strong> (ESM-based, vite-compatible) let a <em>shell host</em>
+          Meridian is one application: there is no shell, remote or federation config in this repo.
+          The sketch shows how it could be split. Module Federation (Webpack 5) and
+          <strong>Native Federation</strong> (ESM-based) let a <em>shell host</em>
           lazy-load independently deployed <em>remotes</em> at runtime — each remote has its own
           repo, pipeline, and release cycle.
         </p>
@@ -202,7 +202,7 @@ monthly   = computed(() =&gt; &#123;
         <div class="mfe-grid">
 
           <div class="card mfe-diagram-card">
-            <div class="diagram-title mono">Native Federation topology</div>
+            <div class="diagram-title mono">Possible Native Federation topology (not built)</div>
             <pre class="diagram mono">
 ┌─────────────────────────────────────────────────────────┐
 │                     SHELL HOST                          │
@@ -229,32 +229,31 @@ monthly   = computed(() =&gt; &#123;
           </div>
 
           <div class="mfe-bullets card">
-            <h3 class="mfe-bullets-title">Why it matters at BMO scale</h3>
+            <h3 class="mfe-bullets-title">Why a large bank might split it</h3>
             <ul class="bullet-list">
               <li>
                 <span class="pill pill-brand">Isolation</span>
-                40+ engineers work in parallel; a payments team deploy never blocks a lending
-                team release — independent CI/CD pipelines per remote.
+                Teams could work in parallel, with a payments deploy not blocking a lending
+                release, given a pipeline per remote.
               </li>
               <li>
                 <span class="pill pill-ok">Shared singletons</span>
                 <code>shared: &#123; '@angular/core': &#123; singleton: true, strictVersion: false &#125; &#125;</code>
-                — version negotiation prevents duplicate Angular instances across remotes.
+                — version negotiation would prevent duplicate Angular instances across remotes.
               </li>
               <li>
                 <span class="pill pill-accent">Runtime composition</span>
-                The shell fetches a <code>manifest.json</code> at startup to discover remote
-                entry points — zero rebuild of shell when a remote ships.
+                A shell would fetch a <code>manifest.json</code> at startup to discover remote
+                entry points, so it need not be rebuilt when a remote ships.
               </li>
               <li>
                 <span class="pill pill-warn">Meridian as remote</span>
-                The policy copilot ships as <code>advisor-copilot</code> remote — exposed
-                component <code>./CopilotPage</code> consumed by the BMO shell with
-                <code>loadRemoteModule()</code>.
+                The policy copilot could become an <code>advisor-copilot</code> remote,
+                exposing its console component to a shell via <code>loadRemoteModule()</code>.
               </li>
               <li>
                 <span class="pill pill-brand">Native Federation</span>
-                Drops Webpack dependency; uses browser-native ESM + import maps. Aligns with
+                Would drop the Webpack dependency and use browser-native ESM + import maps, in line with
                 Angular CLI's Vite/esbuild pipeline in Angular&nbsp;22.
               </li>
             </ul>
@@ -276,35 +275,28 @@ monthly   = computed(() =&gt; &#123;
             <h3 class="card-subtitle">Signal Services (current scale)</h3>
             <p class="card-body">
               <code>CopilotEngine</code> is a <code>&#64;Injectable(&#123; providedIn: 'root' &#125;)</code>
-              service that exposes only signals: <code>messages</code>, <code>isStreaming</code>,
-              <code>activePolicy</code>. Components read signals directly — no selector boilerplate,
-              no store dispatch. Derived state is <code>computed()</code>; side-effects (analytics,
-              toast) are <code>effect()</code>. Server state lives in <code>resource()</code> /
-              <code>httpResource()</code> — loading / error / value states built-in.
+              service that exposes read-only signals such as <code>messages</code>, <code>run</code>,
+              <code>audit</code> and <code>busy</code>. Components read them directly. Derived state
+              such as <code>phase</code> and <code>groundedness</code> is <code>computed()</code>.
+              There is no server state.
             </p>
           </div>
 
           <div class="card">
             <h3 class="card-subtitle">When to reach for NgRx</h3>
             <p class="card-body">
-              Signal services cover Meridian's current scope cleanly. NgRx Component Store
-              scales well when a single feature has complex local state (multi-step wizard,
-              optimistic updates with rollback). NgRx Global Store + Effects makes sense at
-              enterprise scale: time-travel devtools, strict action log for compliance audit
-              trails (relevant for BMO's regulatory context), cross-remote state hydration.
-              The signal architecture makes migrating selective slices to NgRx Signal Store
-              (Angular 19+) incremental — not a rewrite.
+              NgRx is not used here; signal services cover the current scope. A store could make
+              sense with complex local state (optimistic updates with rollback) or where a strict
+              action log and devtools are needed across many features.
             </p>
           </div>
 
           <div class="card">
-            <h3 class="card-subtitle">RxJS interop</h3>
+            <h3 class="card-subtitle">RxJS interop (not used)</h3>
             <p class="card-body">
-              Meridian's HTTP layer and WebSocket stream remain RxJS Observables.
-              <code>toSignal(obs$, &#123; initialValue: [] &#125;)</code> bridges them into the signal
-              graph so templates stay signal-only. <code>toObservable(sig)</code> lets RxJS
-              operators (debounceTime, switchMap) act on signal-derived streams — used in
-              the policy search autocomplete.
+              The app makes no HTTP or WebSocket calls and does not use
+              <code>toSignal()</code> or <code>toObservable()</code>. With a real backend,
+              those two functions would bridge its streams into the signal graph.
             </p>
           </div>
 
@@ -324,8 +316,8 @@ monthly   = computed(() =&gt; &#123;
             <div class="perf-icon">&#9889;</div>
             <div class="perf-label">Zoneless + OnPush</div>
             <div class="perf-detail">
-              No zone.js (≈ 35 kB gone). Change detection fires only when signal values
-              change. Combined with <code>OnPush</code>, entire subtrees skip rerender.
+              No zone.js. Change detection is scheduled by signal changes and template events.
+              With <code>OnPush</code>, unaffected subtrees are skipped.
             </div>
           </div>
 
@@ -333,9 +325,9 @@ monthly   = computed(() =&gt; &#123;
             <div class="perf-icon">&#128230;</div>
             <div class="perf-label">Lazy Routes</div>
             <div class="perf-detail">
-              Every feature route uses <code>loadComponent()</code>. Shell initial bundle
-              is &lt; 80 kB gzipped. <code>PreloadAllModules</code> warms idle chunks in
-              the background after first paint.
+              Every feature route uses <code>loadComponent()</code>.
+              <code>PreloadAllModules</code> fetches the other route chunks in the background
+              after startup.
             </div>
           </div>
 
@@ -343,8 +335,8 @@ monthly   = computed(() =&gt; &#123;
             <div class="perf-icon">&#9208;</div>
             <div class="perf-label">&#64;defer</div>
             <div class="perf-detail">
-              Audit panel, agent trace timeline, and policy diff viewer are deferred until
-              viewport intersection — below-fold content has zero JS cost at load.
+              The console's audit panel is wrapped in
+              <code>&#64;defer (when audit().length &gt; 0)</code> with a placeholder.
             </div>
           </div>
 
@@ -362,9 +354,9 @@ monthly   = computed(() =&gt; &#123;
             <div class="perf-icon">&#9881;</div>
             <div class="perf-label">CI / CD Pipeline</div>
             <div class="perf-detail">
-              GitHub Actions: lint (ESLint strict) → type-check (tsc --noEmit) →
-              Vitest unit → <code>ng build --configuration production</code> →
-              Playwright E2E → deploy. PR gates block regressions.
+              GitHub Actions: lint (angular-eslint) → type-check (tsc --noEmit) →
+              Vitest → <code>ng build</code>. No end-to-end tests. GitHub Pages serves the
+              committed <code>docs/</code> folder.
             </div>
           </div>
 
@@ -372,9 +364,8 @@ monthly   = computed(() =&gt; &#123;
             <div class="perf-icon">&#9855;</div>
             <div class="perf-label">Accessibility</div>
             <div class="perf-detail">
-              ARIA roles on copilot panel (<code>role="log" aria-live="polite"</code>).
-              CDK a11y for focus traps in modals. axe-core integrated in Playwright
-              suite. WCAG 2.1 AA target for banking compliance.
+              Template accessibility lint rules from angular-eslint run in CI. No CDK focus
+              trap, axe-core run or WCAG audit has been done.
             </div>
           </div>
 
@@ -420,7 +411,7 @@ monthly   = computed(() =&gt; &#123;
     .pill-accent { background: rgba(200,162,74,0.13); color: var(--accent); border: 1px solid rgba(200,162,74,0.3); }
     .pill-warn   { background: rgba(251,191,36,0.13); color: var(--warn);  border: 1px solid rgba(251,191,36,0.3); }
     .pill-live   { background: rgba(52,211,153,0.13); color: var(--ok);    border: 1px solid rgba(52,211,153,0.3); }
-    .pill-planned{ background: rgba(10,132,255,0.1);  color: var(--brand-2);border:1px solid rgba(56,189,248,0.25); }
+    .pill-unused { background: rgba(10,132,255,0.1);  color: var(--brand-2);border:1px solid rgba(56,189,248,0.25); }
     .pill-partial{ background: rgba(251,191,36,0.1);  color: var(--warn);  border: 1px solid rgba(251,191,36,0.25); }
 
     /* ── Signals demo ─────────────────────────────── */
@@ -664,111 +655,110 @@ export class ArchitectureComponent {
   readonly totalRepaid   = computed(() => this.monthlyPayment() * this.amort() * 12);
   readonly totalInterest = computed(() => this.totalRepaid() - this.principal());
 
-  // ── effect() demo: logs to console when principal changes ──
+  // ── effect() demo: tracks the principal, no side effect ──
   private readonly _trace = effect(() => {
     this.principal(); // dependency tracked
-    // In a real app: analytics.track('mortgage_calc_changed', { principal })
   });
 
   // ── Concept table ──────────────────────────────────────────
-  readonly activeFilter = signal<'all' | 'live' | 'planned' | 'partial'>('all');
+  readonly activeFilter = signal<'all' | 'live' | 'partial' | 'unused'>('all');
 
   readonly filters = [
     { key: 'all'     as const, label: 'All' },
     { key: 'live'    as const, label: 'Live' },
     { key: 'partial' as const, label: 'Partial' },
-    { key: 'planned' as const, label: 'Planned' },
+    { key: 'unused'  as const, label: 'Unused' },
   ];
 
   readonly rows: ConceptRow[] = [
     {
       concept: 'Standalone components',
       what: 'No NgModules — each component declares its own imports array.',
-      inMeridian: 'Every component: CopilotConsole, AgentTrace, PolicyViewer, this page — all standalone. app.config.ts replaces AppModule entirely.',
+      inMeridian: 'All components are standalone; app.config.ts replaces AppModule.',
       status: 'live',
     },
     {
       concept: 'signal() / computed() / effect()',
       what: 'Fine-grained reactive primitives; no Observable subscription required.',
-      inMeridian: 'CopilotEngine exposes messages/isStreaming/activePolicy as signals. This page\'s mortgage calc is a live example. effect() flushes analytics on principal change.',
+      inMeridian: 'CopilotEngine holds its state in signals with computed() views. effect() appears only in this page\'s calculator, with no side effect.',
       status: 'live',
     },
     {
       concept: 'input() / output() / model()',
       what: 'Signal-based component API: typed reactive inputs, typed event emitters, two-way model().',
-      inMeridian: 'AgentTrace uses input<TraceEvent[]>() for steps. PolicyCard uses output<string>() for selection events. Search field uses model<string>() for two-way binding.',
-      status: 'live',
+      inMeridian: 'AgentTraceComponent uses input.required<TraceStep[]>(). output() and model() are not used.',
+      status: 'partial',
     },
     {
       concept: 'Zoneless (provideZonelessChangeDetection)',
       what: 'Removes zone.js; Angular schedules CD via the signal graph and explicit markForCheck calls.',
-      inMeridian: 'app.config.ts: provideZonelessChangeDetection() — no zone.js in bundle. All async work uses signals or HttpClient (which notifies the scheduler natively in v18+).',
+      inMeridian: 'app.config.ts calls provideZonelessChangeDetection(); zone.js is not installed.',
       status: 'live',
     },
     {
       concept: 'ChangeDetectionStrategy.OnPush',
       what: 'Component only rerenders when its signal inputs change or it calls markForCheck().',
-      inMeridian: 'All feature components use OnPush. Combined with zoneless, only components whose signal dependencies changed are checked per scheduler tick.',
+      inMeridian: 'Every component declares OnPush.',
       status: 'live',
     },
     {
       concept: '@if / @for / @switch',
       what: 'Built-in control flow replacing *ngIf, *ngFor, *ngSwitch — no CommonModule import.',
-      inMeridian: 'CopilotConsole uses @for (msg of messages(); track msg.id). PolicyViewer uses @if (policy()) / @switch (policy()!.status). No *ngFor anywhere in the app.',
+      inMeridian: 'The console and policy library use @if and @for; the agent trace uses @switch.',
       status: 'live',
     },
     {
       concept: '@defer / @placeholder / @loading',
       what: 'Defers component rendering + JS chunk loading until a trigger (viewport, idle, timer, interaction).',
-      inMeridian: 'Audit panel: @defer (on viewport) — loads zero JS until the user scrolls to it. AgentTrace timeline: @defer (on interaction) so it doesn\'t block initial chat render.',
+      inMeridian: 'The audit panel uses @defer (when audit().length > 0) with @placeholder. @loading is not used.',
       status: 'live',
     },
     {
       concept: 'toSignal() / toObservable()',
       what: 'Bridges RxJS Observables into the signal graph and back.',
-      inMeridian: 'HTTP responses (HttpClient) arrive as Observables; toSignal(http.get(...)) turns them into readable signals for templates. Policy autocomplete uses toObservable(query) | debounceTime | switchMap.',
-      status: 'live',
+      inMeridian: 'Not used: there are no Observables to bridge.',
+      status: 'unused',
     },
     {
       concept: 'inject() (functional DI)',
       what: 'Tree-shakeable alternative to constructor injection; works outside class constructors in factory fns.',
-      inMeridian: 'Route guards, HTTP interceptors, and helper factories all use inject(). CopilotEngine injects HttpClient and AuthService via inject() — no constructor boilerplate.',
+      inMeridian: 'Components, route guards and the interceptor get dependencies with inject().',
       status: 'live',
     },
     {
       concept: 'Functional route guards (CanActivateFn)',
       what: 'Guard as a plain function using inject(); replaces CanActivate class.',
-      inMeridian: 'authGuard: CanActivateFn checks AuthService.isAuthenticated() signal. scopeGuard checks policy:read scope. Both compose with canActivate: [authGuard, scopeGuard] in route config.',
+      inMeridian: 'authGuard and scopeGuard(\'advice.draft\') protect the console route, against a simulated session.',
       status: 'live',
     },
     {
       concept: 'Functional HTTP interceptors',
       what: 'HttpInterceptorFn — stateless function; registered via withInterceptors().',
-      inMeridian: 'dpopInterceptor attaches DPoP proof JWT to every outbound request. loggingInterceptor records latency. Registered in app.config.ts: provideHttpClient(withInterceptors([...])).',
-      status: 'live',
+      inMeridian: 'dpopInterceptor is the only one. It adds a placeholder proof and is never triggered, because the app makes no HTTP calls.',
+      status: 'partial',
     },
     {
       concept: 'Lazy loading + PreloadAllModules',
       what: 'Routes loaded on demand; preload strategy warms chunks in idle time.',
-      inMeridian: 'Every route uses loadComponent(). app.config.ts: withPreloading(PreloadAllModules) — shell < 80 kB; features arrive before the user navigates to them.',
+      inMeridian: 'Every route uses loadComponent(); app.config.ts uses withPreloading(PreloadAllModules).',
       status: 'live',
     },
     {
       concept: 'Reactive / Signal forms',
       what: 'FormGroup/FormControl (reactive) or the emerging signal-based forms API for typed, composable form state.',
-      inMeridian: 'Policy search filter panel uses FormGroup<{ query, dateRange, status }> with typed controls. Signal forms (Angular 22 target) are architected in the pending feature branch.',
-      status: 'partial',
+      inMeridian: 'Not used. Inputs bind with ngModel to signals.',
+      status: 'unused',
     },
     {
       concept: 'resource() / httpResource()',
       what: 'Declarative async data fetching integrated with the signal graph; auto loading/error states.',
-      inMeridian: 'policyResource = httpResource<Policy[]>(() => `/api/policies?q=${query()}`) — loading/error/value signals available directly in template with no manual subscribe/unsubscribe.',
-      status: 'partial',
+      inMeridian: 'Not used: there is no API to fetch from.',
+      status: 'unused',
     },
     {
       concept: 'Testing (Vitest + TestBed + harnesses)',
       what: 'Unit tests via Vitest; Angular TestBed for component integration; CDK harnesses for accessible querying.',
-      inMeridian: 'CopilotEngine has 18 Vitest unit tests. AgentTrace has TestBed spec with fakeAsync. Playwright E2E covers the full policy search → copilot → audit flow. axe-core in E2E suite.',
+      inMeridian: 'Vitest specs cover the app shell (TestBed), citation passages and the audit chain. No harnesses or end-to-end tests.',
       status: 'partial',
     },
   ];

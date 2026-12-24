@@ -201,7 +201,7 @@ textarea:focus { outline: none; border-color: var(--brand); }
 .eval { animation: fadeUp 0.25s ease both; }
 .drawer { will-change: transform; }
 
-/* assistant bubble: a hair of BMO-blue identity without clutter */
+/* assistant bubble: a hair of blue identity without clutter */
 .msg.assistant .bubble { border-left: 2px solid color-mix(in srgb, var(--brand) 55%, var(--line)); }
 
 @media (max-width: 560px) {
