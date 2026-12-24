@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { chainHash, verifyAuditChain } from './audit-chain';
 import { POLICY_CORPUS } from './policy-corpus';
 import {
   AgentRun,
@@ -76,6 +77,7 @@ export class CopilotEngine {
     return Math.min(100, 55 + r.citations.length * 12 + (r.grounded ? 9 : 0));
   });
   readonly allowedCount = computed(() => this._allowed().size);
+  readonly auditValid = computed(() => verifyAuditChain(this._audit()));
 
   readonly suggestions: string[] = [
     'What are the limits and reports for a CAD 25,000 international wire?',
@@ -131,7 +133,7 @@ export class CopilotEngine {
     const citations = this.toCitations(hits);
     run.citations = citations;
     this._run.set({ ...run });
-    const draft = this.composeAnswer(q, hits, run.tools);
+    const draft = this.composeAnswer(hits, run.tools, citations);
     run.draft = draft;
     const msg = this.pushMessage({
       role: 'assistant',
@@ -143,7 +145,7 @@ export class CopilotEngine {
     await this.stream(msg.id, draft, run);
 
     // 5) GUARDRAILS
-    await this.step(run, 'guardrail', 'Guardrails', 'PII redaction · citation check · disclaimer', 360);
+    await this.step(run, 'guardrail', 'Guardrails', 'Simulated step: adds the disclaimer; no PII scan runs', 360);
 
     // cost/latency transparency (Beacon pattern)
     this.computeCost(run);
@@ -245,7 +247,7 @@ export class CopilotEngine {
       run,
       'retrieve',
       isRetry ? 'Retrieve (retry)' : 'Retrieve',
-      'Hybrid search over ' + inScope.length + ' in-scope policy documents (' +
+      'Keyword search over ' + inScope.length + ' in-scope policy documents (' +
         this._allowed().size + '/' + this.allCategories.length + ' categories enabled)',
       560,
     );
@@ -259,7 +261,7 @@ export class CopilotEngine {
   }
 
   private async grade(run: AgentRun, _q: string, hits: Scored[]): Promise<number> {
-    await this.step(run, 'grade', 'Grade', 'LLM-as-judge groundedness on retrieved docs', 380);
+    await this.step(run, 'grade', 'Grade', 'Simulated grade: counts matching documents', 380);
     return hits.length;
   }
 
@@ -283,7 +285,7 @@ export class CopilotEngine {
       status: 'running',
     };
     run.tools = [...run.tools, call];
-    this.addTrace(run, 'tool', this.toolLabel(tool), 'MCP tool invocation', 'running');
+    this.addTrace(run, 'tool', this.toolLabel(tool), 'Simulated MCP tool call', 'running');
     this._run.set({ ...run });
     await this.delay(460);
 
@@ -342,12 +344,12 @@ export class CopilotEngine {
       policyId: h.doc.id,
       code: h.doc.code,
       title: h.doc.title,
-      snippet: h.doc.body.slice(0, 160) + (h.doc.body.length > 160 ? '…' : ''),
+      passage: this.summarize(h.doc),
     }));
   }
 
   // ---- Answer composition (deterministic, grounded) ------------------------
-  private composeAnswer(q: string, hits: Scored[], tools: ToolCall[]): string {
+  private composeAnswer(hits: Scored[], tools: ToolCall[], cites: Citation[]): string {
     if (!hits.length) {
       return (
         'I could not find a governing policy document for that question, so I ' +
@@ -360,9 +362,7 @@ export class CopilotEngine {
     const parts: string[] = [];
     parts.push(`Based on ${lead.code} — ${lead.title} [1], here is the grounded answer:`);
     parts.push('');
-    parts.push(this.summarize(lead) + ` [1]`);
-    if (hits[1]) parts.push(this.summarize(hits[1].doc) + ` [2]`);
-    if (hits[2]) parts.push(this.summarize(hits[2].doc) + ` [3]`);
+    for (const c of cites) parts.push(`${c.passage} [${c.marker}]`);
 
     const compliance = tools.find((t) => t.tool === 'compliance_check');
     if (compliance?.result) {
@@ -508,19 +508,8 @@ export class CopilotEngine {
   private writeAudit(runId: string, action: string): void {
     const prev = this._audit();
     const prevHash = prev.length ? prev[prev.length - 1].hash : 'GENESIS';
-    const seq = prev.length + 1;
-    const ts = this.stamp();
-    const hash = this.chainHash(prevHash + '|' + seq + '|' + runId + '|' + action);
-    this._audit.update((a) => [...a, { seq, ts, runId, action, prevHash, hash }]);
-  }
-
-  private chainHash(input: string): string {
-    let h1 = 0x811c9dc5;
-    for (let i = 0; i < input.length; i++) {
-      h1 ^= input.charCodeAt(i);
-      h1 = Math.imul(h1, 0x01000193);
-    }
-    return (h1 >>> 0).toString(16).padStart(8, '0');
+    const entry = { seq: prev.length + 1, ts: this.stamp(), runId, action, prevHash };
+    this._audit.update((a) => [...a, { ...entry, hash: chainHash(entry) }]);
   }
 
   private stamp(): string {

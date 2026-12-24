@@ -3,7 +3,7 @@
     <a class="brand" routerLink="/">
       <span class="brand-mark" aria-hidden="true">M</span>
       <span class="brand-name">Meridian</span>
-      <span class="brand-sub">Banking Policy Copilot · for BMO</span>
+      <span class="brand-sub">Banking Policy Copilot · demo</span>
     </a>
 
     <nav class="nav">
@@ -20,11 +20,11 @@
       }
     </nav>
 
-    <button class="theme-toggle" type="button" (click)="toggleTheme()" [title]="'Switch to ' + (theme() === 'dark' ? 'BMO light' : 'dark') + ' theme'">
-      {{ theme() === 'dark' ? '☀ BMO Light' : '☾ Dark' }}
+    <button class="theme-toggle" type="button" (click)="toggleTheme()" [title]="'Switch to ' + (theme() === 'dark' ? 'light' : 'dark') + ' theme'">
+      {{ theme() === 'dark' ? '☀ Light' : '☾ Dark' }}
     </button>
 
-    <button class="session" type="button" (click)="rotate()" title="Rotate access token (silent refresh)">
+    <button class="session" type="button" (click)="rotate()" title="Rotate the simulated access token">
       <span class="dot" [class.active]="tokenStatus() === 'active'"></span>
       <span class="session-meta">
         <span class="session-user">{{ user() ?? 'signed out' }}</span>

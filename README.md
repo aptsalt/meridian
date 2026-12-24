@@ -4,7 +4,7 @@
 
 
 > A **zoneless, signals-first Angular 22** front-end demo of a bank's
-> generative-AI policy assistant (the "Lumi" pattern) as a transparent,
+> generative-AI policy assistant as a transparent,
 > governable **agentic RAG** copilot: answers with citations, MCP-style tool
 > calls, a **human-in-the-loop approval** step, a hash-chained audit list, and a
 > **FAPI 2.0 / DPoP** security walkthrough.
@@ -53,14 +53,16 @@ SessionService (mock token, scopes) -> authGuard, scopeGuard, dpopInterceptor
 - **Retrieval** is keyword scoring over a bundled synthetic corpus, not vector or hybrid search.
 - **Drafting** is assembled from policy sentences; **tool results** are fixed strings.
 - **Groundedness and "Evaluate" scores** are formulas over the citation count, not a model judge.
-- **Citations** open the source policy and highlight its opening 160 characters, not a passage matched to each claim.
+- **Citations** open the source policy and highlight the sentence the answer quotes. That is
+  always the policy's first sentence, because retrieval works on whole documents.
 - **Approval** changes the answer's status; the draft text is already visible while it is pending.
-- **Audit chain** uses a 32-bit FNV-1a hash in memory. It shows the chaining idea but is not
-  cryptographically tamper-evident and has no verification step.
+- **Audit chain** uses a 32-bit FNV-1a hash in memory and is verified in the console. It detects
+  altered, removed or reordered entries, but not entries dropped from the end, and it is not
+  cryptographic.
 - **DPoP** uses an unsigned placeholder proof. The interceptor is registered, but the app
   makes no HTTP requests. `/security` explains the real flow.
-- Some text on the in-app `/architecture` and `/guardrails` pages describes a target design
-  (micro-frontends, extra interceptors, lint plugin, model judge) that this repo does not contain.
+- The in-app `/guardrails` page marks each control as in the repo, simulated or not built. The
+  micro-frontend section on `/architecture` is a design sketch.
 
 ## Pages
 

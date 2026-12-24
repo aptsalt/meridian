@@ -1,9 +1,8 @@
 /**
  * Meridian domain models.
  *
- * Meridian is an Angular agentic banking-policy copilot — an enterprise-grade
- * mirror of BMO's "Lumi" assistant (generative-AI RAG over thousands of policy
- * documents) re-imagined as a modern, zoneless, signals-first Angular app.
+ * Meridian is a front-end demo of a banking-policy copilot: a simulated RAG
+ * assistant built as a zoneless, signals-first Angular app.
  */
 
 export type PolicyCategory =
@@ -32,7 +31,8 @@ export interface Citation {
   policyId: string;
   code: string;
   title: string;
-  snippet: string;
+  /** Exact sentence of the policy body that the answer quotes. */
+  passage: string;
 }
 
 export type ToolName =

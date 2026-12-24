@@ -1,5 +1,5 @@
-/* Meridian — global design system. BMO-aligned: signature BMO blue (#0079C1)
-   on a refined banking navy, with a clean BMO-light theme via [data-theme].
+/* Meridian — global design system. Signature blue (#0079C1)
+   on a refined banking navy, with a clean light theme via [data-theme].
    Dark is the default; surfaces step up in lightness for clear elevation. */
 :root {
   color-scheme: dark;
@@ -12,8 +12,8 @@
   --text: #eef3fb;
   --muted: #abbcd8;    /* readable secondary */
   --faint: #7589a9;
-  --brand: #1183cc;    /* BMO blue, lifted for dark surfaces */
-  --brand-2: #5cc3f2;  /* BMO sky — vivid accent */
+  --brand: #1183cc;    /* brand blue, lifted for dark surfaces */
+  --brand-2: #5cc3f2;  /* sky blue — vivid accent */
   --accent: #d8b667;   /* warm gold for citation codes */
   --ok: #34d39c;
   --warn: #f6b545;
@@ -28,7 +28,7 @@
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* BMO Light — mirrors bmo.com: white surfaces, BMO blue, soft blue-greys */
+/* Light theme: white surfaces, brand blue, soft blue-greys */
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #eef3f9;
@@ -37,7 +37,7 @@
   --panel-2: #f3f7fc;
   --line: #e2e9f2;
   --line-2: #ccd8e8;
-  --text: #0c2340;     /* BMO navy ink */
+  --text: #0c2340;     /* navy ink */
   --muted: #51637c;
   --faint: #8595ac;
   --brand: #0079c1;
@@ -64,7 +64,7 @@ html, body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* subtle depth — a faint BMO-blue glow from the top, flat fallback */
+  /* subtle depth — a faint blue glow from the top, flat fallback */
   background:
     radial-gradient(1200px 600px at 78% -8%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 60%),
     var(--bg);

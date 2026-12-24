@@ -1,9 +1,8 @@
 import { PolicyDoc } from './models';
 
 /**
- * Synthetic banking-policy corpus — NO real BMO data. Hand-written to be
+ * Synthetic banking-policy corpus — NO real institution data. Hand-written to be
  * realistic enough to demonstrate retrieval, citation, and compliance flows.
- * This is the "8,000+ policy documents" idea behind Lumi, in miniature.
  */
 export const POLICY_CORPUS: PolicyDoc[] = [
   {

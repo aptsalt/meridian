@@ -17,6 +17,7 @@ interface OpenPolicy {
   owner: string;
   updated: string;
   tags: string[];
+  beforeText: string;
   markText: string;
   restText: string;
   marker: number;
@@ -46,6 +47,7 @@ export class ConsoleComponent {
   readonly awaitingApproval = this.engine.awaitingApproval;
   readonly groundedness = this.engine.groundedness;
   readonly audit = this.engine.audit;
+  readonly auditValid = this.engine.auditValid;
   readonly suggestions = this.engine.suggestions;
   readonly cost = this.engine.cost;
   readonly allCategories = this.engine.allCategories;
@@ -125,8 +127,7 @@ export class ConsoleComponent {
   openCite(c: Citation): void {
     const doc = this.engine.getPolicy(c.policyId);
     if (!doc) return;
-    const rawSnippet = c.snippet.replace(/…$/, '');
-    const markLen = Math.min(rawSnippet.length, doc.body.length);
+    const start = Math.max(0, doc.body.indexOf(c.passage));
     this.openPolicy.set({
       code: doc.code,
       title: doc.title,
@@ -135,8 +136,9 @@ export class ConsoleComponent {
       updated: doc.updated,
       tags: doc.tags,
       marker: c.marker,
-      markText: doc.body.slice(0, markLen),
-      restText: doc.body.slice(markLen),
+      beforeText: doc.body.slice(0, start),
+      markText: doc.body.slice(start, start + c.passage.length),
+      restText: doc.body.slice(start + c.passage.length),
     });
   }
   closeCite(): void {
