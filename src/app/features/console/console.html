@@ -8,7 +8,7 @@
           <h2 class="welcome-title">Banking-policy answers you can trust</h2>
           <p class="welcome-sub">
             Ask a policy question — Meridian retrieves the governing documents, cites them,
-            scores groundedness, and routes material answers through human approval.
+            shows a simulated groundedness score, and holds each answer for human approval.
           </p>
           <div class="how">
             <span class="how-step"><b>1</b> Retrieve &amp; cite</span>
@@ -75,7 +75,7 @@
               @if (m.evalResult; as ev) {
                 <div class="eval">
                   <div class="eval-head">
-                    <span>Evaluation</span>
+                    <span>Evaluation (simulated)</span>
                     <span class="eval-overall mono">{{ ev.overall }}/100</span>
                   </div>
                   <div class="meter"><span>Faithfulness</span><i [style.width.%]="ev.faithfulness"></i><b class="mono">{{ ev.faithfulness }}</b></div>
@@ -156,7 +156,7 @@
 
       <div class="ground">
         <div class="ground-top">
-          <span>Groundedness</span>
+          <span>Groundedness (simulated)</span>
           <span class="mono">{{ groundedness() }}%</span>
         </div>
         <div class="ground-bar"><i [style.width.%]="groundedness()"></i></div>
@@ -189,7 +189,7 @@
     </div>
 
     <div class="panel-card">
-      <span class="eyebrow">MCP Tools</span>
+      <span class="eyebrow">MCP-style tools (simulated)</span>
       @if (tools().length) {
         <ul class="tools">
           @for (t of tools(); track t.id) {
@@ -219,9 +219,12 @@
             </li>
           }
         </ul>
+        <p class="muted small">
+          Chain check: {{ auditValid() ? 'passed' : 'FAILED' }}. In-memory demo, not cryptographic.
+        </p>
       </div>
     } @placeholder {
-      <div class="panel-card muted small">Approved decisions are written to a tamper-evident audit chain.</div>
+      <div class="panel-card muted small">Advisor decisions are written to a hash-chained audit list (in-memory demo).</div>
     }
   </aside>
 
@@ -244,11 +247,11 @@
         <span class="tag">Owner · {{ p.owner }}</span>
         <span class="tag">Updated {{ p.updated }}</span>
       </div>
-      <p class="drawer-body"><mark>{{ p.markText }}</mark>{{ p.restText }}</p>
+      <p class="drawer-body">{{ p.beforeText }}<mark>{{ p.markText }}</mark>{{ p.restText }}</p>
       <div class="drawer-tags">
         @for (t of p.tags; track t) { <span class="kw mono">#{{ t }}</span> }
       </div>
-      <p class="drawer-foot">✓ This is the exact source the answer cited — highlighted span is the grounded passage.</p>
+      <p class="drawer-foot">✓ This is the source the answer cited. The highlighted sentence is the one the answer quotes.</p>
     </aside>
   }
 </div>
