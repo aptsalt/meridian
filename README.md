@@ -3,14 +3,16 @@
 **▶ Live demo:** https://aptsalt.github.io/meridian/ · **🖥 Slide deck:** https://aptsalt.github.io/meridian/presentation.html
 
 
-> A modern, **zoneless, signals-first Angular 21** application that re-imagines a
-> bank's generative-AI policy assistant (the "Lumi" pattern) as a transparent,
-> governable **agentic RAG** copilot — grounded answers with citations, MCP-style
-> tool calls, **human-in-the-loop approval**, a tamper-evident audit chain, and a
-> **FAPI 2.0 / DPoP** security architecture.
+> A **zoneless, signals-first Angular 22** front-end demo of a bank's
+> generative-AI policy assistant (the "Lumi" pattern) as a transparent,
+> governable **agentic RAG** copilot: answers with citations, MCP-style tool
+> calls, a **human-in-the-loop approval** step, a hash-chained audit list, and a
+> **FAPI 2.0 / DPoP** security walkthrough.
+>
+> It is a **simulation that runs entirely in the browser**. There is no LLM,
+> vector store, MCP server, authorization server or backend.
 
-Built as a senior-engineer showcase: it demonstrates current Angular at depth
-**and** production-grade agentic AI in one app.
+Built as a showcase of current Angular and of the UX around a governed agent.
 
 ---
 
@@ -26,13 +28,39 @@ HUMAN-IN-THE-LOOP approval → hash-chained audit
 ```
 
 Every step is visible in a live **agent trace**, every answer shows its
-**citations** and a **groundedness** score, MCP tools (`policy_search`,
+**citations** and a **groundedness** score, MCP-style tools (`policy_search`,
 `compliance_check`, `portfolio_scan`, `rate_lookup`) appear as they fire, and
-material answers are **paused for advisor sign-off** before release.
+each answer is held for **advisor sign-off** before it is marked released.
 
 The whole agent runs **client-side and deterministically** (no API keys) so the
-pattern is fully inspectable. A real deployment swaps the mock steps for Azure
-OpenAI + a vector store behind the same signal surface (the design seam).
+pattern is fully inspectable. A real deployment would swap the mock steps for a
+model (for example Azure OpenAI) and a vector store behind the same signals.
+
+## Architecture
+
+```
+ConsoleComponent / AgentTraceComponent   (OnPush, read signals)
+        |
+CopilotEngine  (signal state: messages, run, audit, feedback)
+        |-- keyword scoring over POLICY_CORPUS   (core/policy-corpus.ts)
+        |-- canned tool results and templated answer
+        |-- approve / reject -> in-memory hash-chained audit list
+SessionService (mock token, scopes) -> authGuard, scopeGuard, dpopInterceptor
+```
+
+## What is simulated
+
+- **Retrieval** is keyword scoring over a bundled synthetic corpus, not vector or hybrid search.
+- **Drafting** is assembled from policy sentences; **tool results** are fixed strings.
+- **Groundedness and "Evaluate" scores** are formulas over the citation count, not a model judge.
+- **Citations** open the source policy and highlight its opening 160 characters, not a passage matched to each claim.
+- **Approval** changes the answer's status; the draft text is already visible while it is pending.
+- **Audit chain** uses a 32-bit FNV-1a hash in memory. It shows the chaining idea but is not
+  cryptographically tamper-evident and has no verification step.
+- **DPoP** uses an unsigned placeholder proof. The interceptor is registered, but the app
+  makes no HTTP requests. `/security` explains the real flow.
+- Some text on the in-app `/architecture` and `/guardrails` pages describes a target design
+  (micro-frontends, extra interceptors, lint plugin, model judge) that this repo does not contain.
 
 ## Pages
 
@@ -50,25 +78,45 @@ OpenAI + a vector store behind the same signal surface (the design seam).
 - **Signals** everywhere: `signal` / `computed` / `effect`, signal **`input()`** in `AgentTrace`
 - **Standalone** components, **OnPush** throughout
 - **New control flow** `@if` / `@for` / `@switch` and **`@defer`** (audit panel)
-- **Functional HTTP interceptor** (`dpopInterceptor`) — attaches `Authorization: DPoP …` + proof header (FAPI 2.0)
+- **Functional HTTP interceptor** (`dpopInterceptor`) — shows how `Authorization: DPoP …` and a proof header would be attached (FAPI 2.0)
 - **Functional route guards** — `authGuard` + `scopeGuard('advice.draft')`
 - **Lazy routes** + `PreloadAllModules`, `withComponentInputBinding()`
 - Signal-based **state service** (`CopilotEngine`) as the data layer
-- Ready for **Angular 22** (OnPush default, stable Signal Forms, Resource API)
+
+## Stack
+
+Angular 22.3, TypeScript 6.0, RxJS 7.8, Vitest 5, ESLint 10 with angular-eslint 22.
 
 ## Run it
 
+Needs Node 22.22.3+, 24.15+ or 26 (`.nvmrc` pins 26).
+
 ```bash
-npm install
-npm start          # ng serve → http://localhost:4200
-npm run build      # production bundle
+npm ci
+npm start                     # ng serve → http://localhost:4200
+npm run lint
+npm run typecheck
+npm test -- --watch=false
+npm run build                 # production bundle in dist/meridian/browser
+```
+
+## Deploy
+
+GitHub Pages serves the committed `docs/` folder on `master`. To publish a new build:
+
+```bash
+npm run build -- --base-href /meridian/
+rm docs/*.js docs/*.css
+cp dist/meridian/browser/* docs/
+cp docs/index.html docs/404.html
+cp presentation.html docs/presentation.html
 ```
 
 ## 90-second demo script
 
 1. **Console** — click a suggested question. Narrate the **agent trace** lighting
    up: plan → retrieve → grade → tools → draft. Point out streaming + **citations**.
-2. **Approval gate** — "material answers are paused for **human sign-off** (AI-601)."
+2. **Approval gate** — "answers are held for **human sign-off** (AI-601)."
    Click **Approve** → verdict + **audit** entry (hash-chained).
 3. **/security** — step through the **PKCE + PAR + DPoP** flow; "stolen Bearer tokens
    work anywhere; **DPoP** binds the token to a client key."
