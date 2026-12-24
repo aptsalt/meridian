@@ -131,7 +131,7 @@ export class CopilotEngine {
     const citations = this.toCitations(hits);
     run.citations = citations;
     this._run.set({ ...run });
-    const draft = this.composeAnswer(q, hits, run.tools, citations);
+    const draft = this.composeAnswer(q, hits, run.tools);
     run.draft = draft;
     const msg = this.pushMessage({
       role: 'assistant',
@@ -347,7 +347,7 @@ export class CopilotEngine {
   }
 
   // ---- Answer composition (deterministic, grounded) ------------------------
-  private composeAnswer(q: string, hits: Scored[], tools: ToolCall[], cites: Citation[]): string {
+  private composeAnswer(q: string, hits: Scored[], tools: ToolCall[]): string {
     if (!hits.length) {
       return (
         'I could not find a governing policy document for that question, so I ' +

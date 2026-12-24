@@ -227,6 +227,8 @@
 
   <!-- ============ VERIFIABLE CITATION DRAWER ============ -->
   @if (openPolicy(); as p) {
+    <!-- Backdrop is a mouse shortcut only; keyboard users close with the drawer button. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
     <div class="drawer-scrim" (click)="closeCite()"></div>
     <aside class="drawer">
       <div class="drawer-head">
