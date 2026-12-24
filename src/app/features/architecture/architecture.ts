@@ -28,13 +28,12 @@ interface ConceptRow {
         <span class="eyebrow">Built on modern Angular</span>
         <h1>Angular Architecture</h1>
         <p>
-          Meridian is a fully standalone, zoneless, signals-first Angular&nbsp;21 application —
+          Meridian is a fully standalone, zoneless, signals-first Angular&nbsp;22 application —
           no NgModules, no zone.js, no legacy lifecycle ceremony. Every UI reaction flows through
           the signal graph; <code>OnPush</code> + <code>provideZonelessChangeDetection()</code>
           eliminates dirty-checking entirely. The architecture is Module-Federation-ready: the
           policy copilot, lending suite, and advisor console each map naturally to independently
-          deployable micro-frontend remotes. Angular&nbsp;22 (stable resource API, typed forms v2,
-          full hydration) is a zero-friction upgrade from here.
+          deployable micro-frontend remotes.
         </p>
       </div>
 
@@ -57,24 +56,26 @@ interface ConceptRow {
           <div class="demo-grid">
 
             <div class="demo-col">
-              <label class="demo-label">
+              <label class="demo-label" for="demo-principal">
                 Principal
                 <span class="demo-val accent">\${{ principal() | number:'1.0-0' }}</span>
               </label>
               <input
+                id="demo-principal"
                 type="range"
                 min="50000" max="2000000" step="5000"
                 [ngModel]="principal()"
                 (ngModelChange)="principal.set($event)"
                 class="slider"
               />
-              <div class="range-row"><span>\$50k</span><span>\$2M</span></div>
+              <div class="range-row"><span>$50k</span><span>$2M</span></div>
 
-              <label class="demo-label" style="margin-top:1rem">
+              <label class="demo-label" for="demo-rate" style="margin-top:1rem">
                 Annual Rate
                 <span class="demo-val accent">{{ rate() }}%</span>
               </label>
               <input
+                id="demo-rate"
                 type="range"
                 min="1" max="12" step="0.25"
                 [ngModel]="rate()"
@@ -83,11 +84,12 @@ interface ConceptRow {
               />
               <div class="range-row"><span>1%</span><span>12%</span></div>
 
-              <label class="demo-label" style="margin-top:1rem">
+              <label class="demo-label" for="demo-amort" style="margin-top:1rem">
                 Amortisation
                 <span class="demo-val accent">{{ amort() }} yrs</span>
               </label>
               <input
+                id="demo-amort"
                 type="range"
                 min="5" max="30" step="1"
                 [ngModel]="amort()"
@@ -141,7 +143,7 @@ monthly   = computed(() =&gt; &#123;
            SECTION 2 — CONCEPT TABLE
            ════════════════════════════════════════════ -->
       <section class="section">
-        <h2 class="section-title">Angular 21 Concepts → Meridian Usage</h2>
+        <h2 class="section-title">Angular 22 Concepts → Meridian Usage</h2>
         <p class="section-sub">
           Every modern Angular primitive is in active use. Click a status badge to filter.
         </p>
@@ -253,7 +255,7 @@ monthly   = computed(() =&gt; &#123;
               <li>
                 <span class="pill pill-brand">Native Federation</span>
                 Drops Webpack dependency; uses browser-native ESM + import maps. Aligns with
-                Angular CLI's Vite/esbuild pipeline in Angular&nbsp;21+.
+                Angular CLI's Vite/esbuild pipeline in Angular&nbsp;22.
               </li>
             </ul>
           </div>
@@ -299,7 +301,7 @@ monthly   = computed(() =&gt; &#123;
             <h3 class="card-subtitle">RxJS interop</h3>
             <p class="card-body">
               Meridian's HTTP layer and WebSocket stream remain RxJS Observables.
-              <code>toSignal(obs\$, &#123; initialValue: [] &#125;)</code> bridges them into the signal
+              <code>toSignal(obs$, &#123; initialValue: [] &#125;)</code> bridges them into the signal
               graph so templates stay signal-only. <code>toObservable(sig)</code> lets RxJS
               operators (debounceTime, switchMap) act on signal-derived streams — used in
               the policy search autocomplete.
@@ -664,8 +666,8 @@ export class ArchitectureComponent {
 
   // ── effect() demo: logs to console when principal changes ──
   private readonly _trace = effect(() => {
-    const _ = this.principal(); // dependency tracked
-    // In a real app: analytics.track('mortgage_calc_changed', { principal: _ })
+    this.principal(); // dependency tracked
+    // In a real app: analytics.track('mortgage_calc_changed', { principal })
   });
 
   // ── Concept table ──────────────────────────────────────────

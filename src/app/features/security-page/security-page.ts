@@ -371,7 +371,7 @@ interface TokenRow {
         <span class="snippet-dot" style="background:#34d399"></span>
         <span style="margin-left:0.5rem">dpop.interceptor.ts — concept</span>
       </div>
-      <pre><code><span class="cm">// Angular 21 functional HTTP interceptor (zoneless, no decorators needed)</span>
+      <pre><code><span class="cm">// Angular 22 functional HTTP interceptor (zoneless, no decorators needed)</span>
 <span class="kw">import</span> &#123; HttpInterceptorFn, HttpRequest, HttpHandlerFn &#125; <span class="kw">from</span> <span class="str">'&#64;angular/common/http'</span>;
 <span class="kw">import</span> &#123; inject &#125; <span class="kw">from</span> <span class="str">'&#64;angular/core'</span>;
 <span class="kw">import</span> &#123; TokenStore &#125; <span class="kw">from</span> <span class="str">'./token-store.service'</span>;
