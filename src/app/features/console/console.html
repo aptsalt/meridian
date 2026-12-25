@@ -1,7 +1,7 @@
 <div class="console">
   <!-- ============ CHAT COLUMN ============ -->
   <section class="chat">
-    <div class="thread" [class.is-empty]="messages().length <= 1 && !busy()">
+    <div #thread class="thread" [class.is-empty]="messages().length <= 1 && !busy()">
       @if (messages().length <= 1 && !busy()) {
         <div class="welcome">
           <div class="welcome-mark">M</div>
@@ -133,6 +133,7 @@
           (keydown)="onKey($event)"
           [disabled]="busy()"
           rows="1"
+          aria-label="Ask a banking-policy question"
           placeholder="Ask a banking-policy question…"
         ></textarea>
         <button class="btn btn-primary send" type="button" (click)="send()" [disabled]="busy() || !draft().trim()">
@@ -141,7 +142,7 @@
       </div>
       <div class="composer-foot">
         <span class="muted">Grounded RAG · cited · human-approved. Not financial advice.</span>
-        <button class="link" type="button" (click)="reset()">Reset</button>
+        <button class="link" type="button" (click)="reset()" [disabled]="busy()">Reset</button>
       </div>
     </div>
   </section>
