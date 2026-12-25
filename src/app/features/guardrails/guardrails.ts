@@ -473,7 +473,7 @@ export class GuardrailsComponent {
       id: 'refusal',
       icon: '🚫',
       title: 'Ungrounded-answer refusal',
-      detail: 'The copilot declines when keyword search matches no document. There is no score threshold.',
+      detail: "The copilot declines when no policy contains enough of the question's words. On held-out questions it still answers some it should decline; see the README.",
       tag: 'Simulated',
     },
     {

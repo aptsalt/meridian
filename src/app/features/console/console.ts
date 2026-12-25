@@ -1,9 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CopilotEngine } from '../../core/copilot-engine';
@@ -57,6 +60,18 @@ export class ConsoleComponent {
   readonly rejecting = signal(false);
   readonly rejectNote = signal('');
   readonly openPolicy = signal<OpenPolicy | null>(null);
+
+  private readonly thread = viewChild.required<ElementRef<HTMLElement>>('thread');
+
+  constructor() {
+    // Keep the newest message in view while it streams.
+    afterRenderEffect(() => {
+      if (this.messages().length <= 1) return;
+      this.awaitingApproval();
+      const el = this.thread().nativeElement;
+      el.scrollTop = el.scrollHeight;
+    });
+  }
 
   readonly tools = computed(() => this.run()?.tools ?? []);
   readonly trace = computed(() => this.run()?.trace ?? []);

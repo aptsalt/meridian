@@ -538,7 +538,7 @@
     <div class="col2 mt-8">
       <div class="card-sm">
         <h3 style="font-size:13px">Retry on weak retrieval</h3>
-        <p style="font-size:12px; margin-top:4px">The grade is the number of matching documents. If only one matches, the query is expanded and retrieval runs once more.</p>
+        <p style="font-size:12px; margin-top:4px">The grade is the share of the question's words, weighted by rarity, that the best policy contains. Below 50%, retrieval runs once more and also matches word stems.</p>
       </div>
       <div class="card-sm">
         <h3 style="font-size:13px">HITL approval gate</h3>
@@ -568,26 +568,22 @@
       <div>
         <h3 class="mb-2">Citation chips — always visible</h3>
         <div class="card" style="font-family: var(--mono); font-size: 12px; line-height: 2;">
-          <div style="color:var(--muted); margin-bottom:8px;">Illustrative excerpt:</div>
-          <div style="color:var(--text)">Under international payments policy,
-          <span class="badge badge-cyan" style="font-size:10px;">PAY-114</span>
-          wire transfers above $10k require dual approval.
-          See also <span class="badge badge-blue" style="font-size:10px;">API-330</span>
-          for API rate limits on bulk payment endpoints.</div>
+          <div style="color:var(--muted); margin-bottom:8px;">"Who has to approve a domestic wire of CAD 12,000?"</div>
+          <div style="color:var(--text)">Outbound domestic wire transfers above CAD 10,000 require step-up verification and a secondary approver.
+          <span class="badge badge-cyan" style="font-size:10px;">[1] PAY-114</span></div>
           <hr style="margin:12px 0">
           <div style="display:flex; gap:12px; align-items:center;">
-            <span style="color:var(--muted)">Groundedness:</span>
-            <span style="color:var(--green); font-weight:700;">0.94</span>
+            <span style="color:var(--muted)">Groundedness (simulated):</span>
+            <span style="color:var(--green); font-weight:700;">76%</span>
             <span class="badge badge-green">GROUNDED</span>
           </div>
         </div>
 
         <div class="card mt-4" style="border-color:var(--red); font-family:var(--mono); font-size:12px;">
           <div style="color:var(--muted); margin-bottom:8px;">When grounding fails:</div>
-          <div style="color:var(--red)">⚠ Insufficient policy context retrieved for this query.
-          I cannot provide a grounded answer.
+          <div style="color:var(--red)">I could not find a governing policy document for that question, so I will not guess.
           <span class="badge badge-gold" style="font-size:10px; margin-left:4px;">AI-601</span></div>
-          <div style="color:var(--muted); margin-top:8px;">Groundedness: <span style="color:var(--red)">0.41</span> — below threshold</div>
+          <div style="color:var(--muted); margin-top:8px;">Groundedness: <span style="color:var(--red)">0%</span></div>
         </div>
       </div>
 
@@ -595,8 +591,8 @@
         <h3 class="mb-2">How grounding works</h3>
         <ul class="blist cyan">
           <li>Query words are matched against the policy corpus (no embeddings)</li>
-          <li>The top three documents are kept</li>
-          <li>A single match triggers one retry with an expanded query</li>
+          <li>Up to three documents are kept; below 20% coverage the copilot declines</li>
+          <li>Below 50% coverage triggers one retry that also matches word stems</li>
           <li>No LLM: sentences are copied from the retrieved documents</li>
           <li>The groundedness score is a formula over citation count</li>
           <li>Each cited policy renders as a clickable chip</li>

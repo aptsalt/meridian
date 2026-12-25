@@ -3,6 +3,8 @@
 **▶ Live demo:** https://aptsalt.github.io/meridian/ · **🖥 Slide deck:** https://aptsalt.github.io/meridian/presentation.html
 
 
+![Meridian console: a cited answer about a CAD 25,000 wire held for advisor approval, with the agent trace on the right](assets/console.png)
+
 > A **zoneless, signals-first Angular 22** front-end demo of a bank's
 > generative-AI policy assistant as a transparent,
 > governable **agentic RAG** copilot: answers with citations, MCP-style tool
@@ -42,19 +44,44 @@ model (for example Azure OpenAI) and a vector store behind the same signals.
 ConsoleComponent / AgentTraceComponent   (OnPush, read signals)
         |
 CopilotEngine  (signal state: messages, run, audit, feedback)
-        |-- keyword scoring over POLICY_CORPUS   (core/policy-corpus.ts)
+        |-- keyword retrieval (core/retrieval.ts) over POLICY_CORPUS (core/policy-corpus.ts)
         |-- canned tool results and templated answer
         |-- approve / reject -> in-memory hash-chained audit list
 SessionService (mock token, scopes) -> authGuard, scopeGuard, dpopInterceptor
 ```
 
+## Does the retrieval work?
+
+`npm test` asks the copilot 44 labelled questions about the 10 bundled policies and asserts
+the exact counts below. "Before" is the previous matcher, which looked for substrings and padded
+weak queries with generic policy words, so "Write me a poem about autumn leaves" came back
+as a grounded answer citing three policies.
+
+**Development set** (28 questions, used while writing the matching rules)
+
+- Right policy cited first: 18 of 20 (before: 17)
+- Out-of-scope questions declined: 8 of 8 (before: 5)
+- Citations shown across the 20 answers: 24 (before: 56), with the right policy always among them
+
+**Held-out set** (16 questions, written afterwards; rules not changed to fit)
+
+- Right policy cited first: 9 of 10 (before: 9)
+- Out-of-scope questions declined: 3 of 6 (before: 2)
+- Citations shown across the 10 answers: 11 (before: 26), with the right policy always among them
+
+The held-out misses show the limit of keyword search: "What is the interest rate on a savings
+account?" still cites wire, mortgage and sanctions policies because the words overlap. These are
+small, hand-written sets, so read them as a regression check rather than a benchmark. The questions
+are in [`retrieval-eval.ts`](src/app/core/retrieval-eval.ts), the matching in
+[`retrieval.ts`](src/app/core/retrieval.ts).
+
 ## What is simulated
 
-- **Retrieval** is keyword scoring over a bundled synthetic corpus, not vector or hybrid search.
+- **Retrieval** is rarity-weighted keyword matching over a bundled synthetic corpus, not vector or hybrid search.
 - **Drafting** is assembled from policy sentences; **tool results** are fixed strings.
 - **Groundedness and "Evaluate" scores** are formulas over the citation count, not a model judge.
-- **Citations** open the source policy and highlight the sentence the answer quotes. That is
-  always the policy's first sentence, because retrieval works on whole documents.
+- **Citations** open the source policy and highlight the sentence the answer quotes:
+  the one sharing the most rarity-weighted words with the question.
 - **Approval** changes the answer's status; the draft text is already visible while it is pending.
 - **Audit chain** uses a 32-bit FNV-1a hash in memory and is verified in the console. It detects
   altered, removed or reordered entries, but not entries dropped from the end, and it is not

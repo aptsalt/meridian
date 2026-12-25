@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { chainHash, verifyAuditChain } from './audit-chain';
 import { POLICY_CORPUS } from './policy-corpus';
+import { Hit, Retrieval, WEAK_COVERAGE, retrieve } from './retrieval';
 import {
   AgentRun,
   AuditEntry,
@@ -53,6 +54,7 @@ export class CopilotEngine {
   private readonly _busy = signal(false);
   private readonly _feedback = signal<Feedback[]>([]);
   private readonly _cost = signal<RunCost | null>(null);
+  private runCount = 0;
 
   // Permission-gated retrieval (Beacon pattern): the agent may only retrieve
   // from policy categories the operator has enabled — filtered BEFORE retrieval.
@@ -96,7 +98,7 @@ export class CopilotEngine {
     this.pushMessage({ role: 'user', text: q, citations: [], streaming: false });
 
     const run: AgentRun = {
-      id: 'run-' + (this._audit().length + 1),
+      id: 'run-' + ++this.runCount,
       query: q,
       phase: 'planning',
       trace: [],
@@ -113,16 +115,17 @@ export class CopilotEngine {
 
     // 2) RETRIEVE (+ optional grade/retry)
     this.setPhase(run, 'retrieving');
-    let hits = await this.retrieve(run, q);
+    let found = await this.retrieve(run, q);
     this.setPhase(run, 'grading');
-    let grade = await this.grade(run, q, hits);
-    if (grade < 2 && hits.length) {
+    await this.grade(run, found);
+    if (found.coverage < WEAK_COVERAGE) {
       run.retries++;
-      await this.step(run, 'grade', 'Re-retrieve', 'Weak grounding — rewriting query and retrying', 520, 'running');
-      hits = await this.retrieve(run, this.rewrite(q), true);
-      grade = await this.grade(run, q, hits);
+      await this.step(run, 'grade', 'Re-retrieve', 'Weak match — retrying with word stems', 520);
+      found = await this.retrieve(run, q, true);
+      await this.grade(run, found);
     }
-    run.grounded = grade >= 2;
+    const hits = found.hits;
+    run.grounded = hits.length > 0;
 
     // 3) MCP TOOL CALLS (compliance / scanning), data-driven by the question
     this.setPhase(run, 'tooling');
@@ -132,7 +135,7 @@ export class CopilotEngine {
     this.setPhase(run, 'drafting');
     const citations = this.toCitations(hits);
     run.citations = citations;
-    this._run.set({ ...run });
+    this.publish(run);
     const draft = this.composeAnswer(hits, run.tools, citations);
     run.draft = draft;
     const msg = this.pushMessage({
@@ -152,7 +155,8 @@ export class CopilotEngine {
 
     // 6) HUMAN-IN-THE-LOOP
     this.setPhase(run, 'awaiting_approval');
-    await this.step(run, 'approval', 'Awaiting approval', 'Material answer paused for advisor sign-off', 0, 'running');
+    this.addTrace(run, 'approval', 'Awaiting approval', 'Material answer paused for advisor sign-off', 'running');
+    this.publish(run);
     this._busy.set(false);
   }
 
@@ -188,6 +192,7 @@ export class CopilotEngine {
   }
 
   reset(): void {
+    if (this._busy()) return;
     this._messages.set([this._messages()[0]]);
     this._run.set(null);
     this._cost.set(null);
@@ -221,7 +226,7 @@ export class CopilotEngine {
     const msg = this._messages().find((m) => m.id === messageId);
     if (!msg) return;
     const cited = msg.citations.length;
-    const grounded = cited >= 2;
+    const grounded = cited >= 1;
     const result: EvalResult = {
       faithfulness: Math.min(100, 60 + cited * 12),
       citationCoverage: Math.min(100, cited * 30 + 10),
@@ -240,32 +245,28 @@ export class CopilotEngine {
   }
 
   // ---- Agent steps ---------------------------------------------------------
-  private async retrieve(run: AgentRun, q: string, isRetry = false): Promise<Scored[]> {
+  private async retrieve(run: AgentRun, q: string, isRetry = false): Promise<Retrieval> {
     // Permission-gated: only search categories the operator has enabled.
-    const inScope = this.corpus.filter((d) => this._allowed().has(d.category));
+    const inScope = (doc: PolicyDoc) => this._allowed().has(doc.category);
     await this.step(
       run,
       'retrieve',
       isRetry ? 'Retrieve (retry)' : 'Retrieve',
-      'Keyword search over ' + inScope.length + ' in-scope policy documents (' +
+      'Keyword search over ' + this.corpus.filter(inScope).length + ' in-scope policy documents (' +
         this._allowed().size + '/' + this.allCategories.length + ' categories enabled)',
       560,
     );
-    const terms = this.tokens(q);
-    const scored: Scored[] = inScope
-      .map((doc) => ({ doc, score: this.score(doc, terms) }))
-      .filter((s) => s.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-    return scored;
+    return retrieve(this.corpus, q, { relaxed: isRetry, inScope });
   }
 
-  private async grade(run: AgentRun, _q: string, hits: Scored[]): Promise<number> {
-    await this.step(run, 'grade', 'Grade', 'Simulated grade: counts matching documents', 380);
-    return hits.length;
+  private async grade(run: AgentRun, { hits, coverage }: Retrieval): Promise<void> {
+    const detail = hits.length
+      ? hits[0].doc.code + ' covers ' + Math.round(coverage * 100) + '% of the question (rarity-weighted words)'
+      : 'No policy covers enough of the question';
+    await this.step(run, 'grade', 'Grade', detail, 380);
   }
 
-  private async runTools(run: AgentRun, q: string, hits: Scored[]): Promise<void> {
+  private async runTools(run: AgentRun, q: string, hits: Hit[]): Promise<void> {
     const lower = q.toLowerCase();
     const planned: ToolName[] = ['policy_search'];
     if (/wire|transfer|payment|sanction|aml|kyc|suspicious/.test(lower)) planned.push('compliance_check');
@@ -277,7 +278,7 @@ export class CopilotEngine {
     }
   }
 
-  private async invokeTool(run: AgentRun, tool: ToolName, q: string, hits: Scored[]): Promise<void> {
+  private async invokeTool(run: AgentRun, tool: ToolName, q: string, hits: Hit[]): Promise<void> {
     const call: ToolCall = {
       id: 't' + (run.tools.length + 1),
       tool,
@@ -286,7 +287,7 @@ export class CopilotEngine {
     };
     run.tools = [...run.tools, call];
     this.addTrace(run, 'tool', this.toolLabel(tool), 'Simulated MCP tool call', 'running');
-    this._run.set({ ...run });
+    this.publish(run);
     await this.delay(460);
 
     call.status = 'done';
@@ -294,7 +295,7 @@ export class CopilotEngine {
     call.result = this.toolResult(tool, hits);
     run.tools = run.tools.map((t) => (t.id === call.id ? { ...call } : t));
     this.completeStep(run, 'tool', this.toolLabel(tool) + ' ✓', 'done');
-    this._run.set({ ...run });
+    this.publish(run);
   }
 
   private async stream(messageId: string, full: string, run: AgentRun): Promise<void> {
@@ -310,46 +311,18 @@ export class CopilotEngine {
     this.completeStep(run, 'draft', 'Draft complete', 'done');
   }
 
-  // ---- Retrieval scoring ---------------------------------------------------
-  private score(doc: PolicyDoc, terms: string[]): number {
-    const hay = (doc.title + ' ' + doc.body + ' ' + doc.tags.join(' ') + ' ' + doc.category).toLowerCase();
-    let s = 0;
-    for (const t of terms) {
-      if (doc.tags.some((tag) => tag.includes(t))) s += 3;
-      if (doc.title.toLowerCase().includes(t)) s += 2;
-      if (hay.includes(t)) s += 1;
-    }
-    return s;
-  }
-
-  private tokens(q: string): string[] {
-    return Array.from(
-      new Set(
-        q
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, ' ')
-          .split(/\s+/)
-          .filter((w) => w.length > 2 && !STOP.has(w)),
-      ),
-    );
-  }
-
-  private rewrite(q: string): string {
-    return q + ' policy requirement threshold compliance';
-  }
-
-  private toCitations(hits: Scored[]): Citation[] {
+  private toCitations(hits: Hit[]): Citation[] {
     return hits.map((h, i) => ({
       marker: i + 1,
       policyId: h.doc.id,
       code: h.doc.code,
       title: h.doc.title,
-      passage: this.summarize(h.doc),
+      passage: h.passage,
     }));
   }
 
   // ---- Answer composition (deterministic, grounded) ------------------------
-  private composeAnswer(hits: Scored[], tools: ToolCall[], cites: Citation[]): string {
+  private composeAnswer(hits: Hit[], tools: ToolCall[], cites: Citation[]): string {
     if (!hits.length) {
       return (
         'I could not find a governing policy document for that question, so I ' +
@@ -383,11 +356,6 @@ export class CopilotEngine {
     return parts.join('\n');
   }
 
-  private summarize(doc: PolicyDoc): string {
-    const first = doc.body.split('. ')[0];
-    return first.endsWith('.') ? first : first + '.';
-  }
-
   // ---- Tool helpers --------------------------------------------------------
   private toolArgs(tool: ToolName, q: string): Record<string, unknown> {
     switch (tool) {
@@ -402,7 +370,7 @@ export class CopilotEngine {
     }
   }
 
-  private toolResult(tool: ToolName, hits: Scored[]): string {
+  private toolResult(tool: ToolName, hits: Hit[]): string {
     switch (tool) {
       case 'policy_search':
         return `${hits.length} governing policies retrieved (${hits.map((h) => h.doc.code).join(', ')}).`;
@@ -434,7 +402,7 @@ export class CopilotEngine {
     status: TraceStep['status'] = 'running',
   ): Promise<void> {
     this.addTrace(run, node, label, detail, status);
-    this._run.set({ ...run });
+    this.publish(run);
     if (ms > 0) await this.delay(ms);
     if (status === 'running') this.completeStep(run, node, label, 'done', ms);
   }
@@ -471,12 +439,17 @@ export class CopilotEngine {
       }
       return s;
     });
-    this._run.set({ ...run });
+    this.publish(run);
+  }
+
+  /** Ignores late updates from a run that a newer question or a reset has replaced. */
+  private publish(run: AgentRun): void {
+    if (this._run()?.id === run.id) this._run.set({ ...run });
   }
 
   private setPhase(run: AgentRun, phase: AgentRun['phase']): void {
     run.phase = phase;
-    this._run.set({ ...run });
+    this.publish(run);
   }
 
   private pushMessage(m: Omit<ChatMessage, 'id'>): ChatMessage {
@@ -521,14 +494,3 @@ export class CopilotEngine {
     return new Promise((r) => setTimeout(r, ms));
   }
 }
-
-interface Scored {
-  doc: PolicyDoc;
-  score: number;
-}
-
-const STOP = new Set([
-  'the', 'and', 'for', 'are', 'what', 'when', 'how', 'does', 'with', 'must',
-  'our', 'can', 'this', 'that', 'have', 'has', 'a', 'an', 'is', 'of', 'to',
-  'do', 'we', 'i', 'should', 'apply', 'applies',
-]);
