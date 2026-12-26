@@ -71,7 +71,7 @@ as a grounded answer citing three policies.
 
 The held-out misses show the limit of keyword search: "What is the interest rate on a savings
 account?" still cites wire, mortgage and sanctions policies because the words overlap. These are
-small, hand-written sets, so read them as a regression check rather than a benchmark. The questions
+small sets written for this repo, so read them as a regression check rather than a benchmark. The questions
 are in [`retrieval-eval.ts`](src/app/core/retrieval-eval.ts), the matching in
 [`retrieval.ts`](src/app/core/retrieval.ts).
 
